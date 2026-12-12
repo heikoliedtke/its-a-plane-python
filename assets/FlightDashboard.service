@@ -1,0 +1,18 @@
+[Unit]
+Description=Flight Tracker History Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /home/admin/its-a-plane-python/web_dashboard.py
+WorkingDirectory=/home/admin/its-a-plane-python
+StandardOutput=append:/home/admin/dashboard.log
+StandardError=append:/home/admin/dashboard.log
+Restart=on-failure
+RestartSec=5
+User=admin
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target

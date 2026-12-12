@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flight Tracker Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #38bdf8;
+      --primary-fg: #0f172a;
+      --success: #4ade80;
+      --warning: #fbbf24;
+      --hover: rgba(148, 163, 184, 0.08);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --border: #e2e8f0;
+        --fg: #0f172a;
+        --muted: #64748b;
+        --primary: #0284c7;
+        --primary-fg: #ffffff;
+        --success: #16a34a;
+        --warning: #d97706;
+        --hover: rgba(15, 23, 42, 0.04);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .container { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 600; }
+    h2 { margin: 0 0 12px 0; font-size: 14px; font-weight: 600; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
+      border-radius: 999px; font-size: 12px; background: var(--card);
+      border: 1px solid var(--border); color: var(--success);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    select, input[type="search"] {
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 10px; font-size: 12px;
+    }
+    .btn {
+      display: inline-block; text-decoration: none; cursor: pointer;
+      background: var(--primary); color: var(--primary-fg); border: none;
+      border-radius: 6px; padding: 6px 12px; font-size: 12px; font-weight: 600;
+    }
+    .btn-ghost {
+      background: var(--card); color: var(--fg); border: 1px solid var(--border);
+    }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 14px; min-width: 0;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 24px; font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .charts { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+    @media (max-width: 820px) { .charts { grid-template-columns: 1fr; } }
+    .bars { display: flex; align-items: flex-end; gap: 6px; height: 130px; padding-top: 10px; overflow-x: auto; }
+    .bar-col { flex: 1; min-width: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .bar-wrap { width: 100%; height: 96px; display: flex; align-items: flex-end; }
+    .bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--primary); min-height: 3px; }
+    .bar.empty { background: var(--border); opacity: 0.4; }
+    .bar-lbl { font-size: 11px; color: var(--muted); font-family: monospace; }
+    .routes { display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+    .route-row { display: flex; justify-content: space-between; align-items: center; }
+    .pill {
+      padding: 2px 8px; border-radius: 4px; background: var(--bg);
+      border: 1px solid var(--border); font-variant-numeric: tabular-nums;
+    }
+    .table-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .table-head {
+      padding: 12px 14px; border-bottom: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+    th { color: var(--muted); font-weight: 600; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--hover); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .right { text-align: right; font-variant-numeric: tabular-nums; }
+    .muted { color: var(--muted); }
+    .hi { color: var(--primary); font-weight: 700; }
+    .up { color: var(--success); }
+    .down { color: var(--warning); }
+    .footer {
+      padding: 10px 14px; border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--muted); display: flex; justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <h1>Overhead Flight History</h1>
+          <span class="badge"><span class="dot"></span>Live CSV Log</span>
+        </div>
+        <div class="sub">Persisted in <code class="mono">data/flights.csv</code></div>
+      </div>
+      <div class="controls">
+        <select id="rangeFilter">
+          <option value="all">All Recorded</option>
+          <option value="today">Today</option>
+          <option value="7d">Last 7 Days</option>
+        </select>
+        <button id="refreshBtn" class="btn btn-ghost">Refresh</button>
+        <a href="/api/flights.csv" class="btn">Download CSV</a>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="card"><div class="kpi-label">Tracked Flights</div><div id="kpiTotal" class="kpi-val">0</div></div>
+      <div class="card"><div class="kpi-label">Unique Aircraft</div><div id="kpiModels" class="kpi-val">0</div></div>
+      <div class="card"><div id="kpiHighlightLabel" class="kpi-label">Selected Airport</div><div id="kpiHighlight" class="kpi-val">0%</div></div>
+      <div class="card"><div class="kpi-label">Avg Altitude</div><div id="kpiAlt" class="kpi-val">0 ft</div></div>
+    </section>
+
+    <section class="charts">
+      <div class="card">
+        <h2>Flights by Hour (Local Time)</h2>
+        <div id="hourlyChart" class="bars"></div>
+      </div>
+      <div class="card">
+        <h2>Top Routes</h2>
+        <div id="topRoutes" class="routes"></div>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <div class="table-head">
+        <h2 style="margin:0;">Flight Log</h2>
+        <div class="controls">
+          <input id="searchInput" type="search" placeholder="Filter callsign, aircraft, airport..." />
+          <label id="airportToggleWrap" style="display:none;font-size:12px;color:var(--muted);align-items:center;gap:6px;cursor:pointer;">
+            <input id="airportOnly" type="checkbox" />
+            <span id="airportOnlyLabel">Selected only</span>
+          </label>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Timestamp</th>
+              <th>Callsign</th>
+              <th>Aircraft</th>
+              <th>Route</th>
+              <th class="right">Altitude</th>
+              <th class="right">Vert. Speed</th>
+            </tr>
+          </thead>
+          <tbody id="flightRows"></tbody>
+        </table>
+      </div>
+      <div class="footer">
+        <span id="rowCount">Showing 0 flights</span>
+        <span id="lastUpdated">Loading...</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let allFlights = [];
+    let highlightAirport = "";
+
+    const rangeEl = document.getElementById("rangeFilter");
+    const searchEl = document.getElementById("searchInput");
+    const airportOnlyEl = document.getElementById("airportOnly");
+
+    function localDateStr(daysAgo = 0) {
+      const d = new Date(Date.now() - daysAgo * 86400000);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function getFiltered() {
+      const q = searchEl.value.trim().toLowerCase();
+      const range = rangeEl.value;
+      const airportOnly = airportOnlyEl.checked && highlightAirport;
+      const today = localDateStr(0);
+      const weekAgo = localDateStr(6);
+
+      return allFlights.filter(f => {
+        const day = f.timestamp.slice(0, 10);
+        if (range === "today" && day !== today) return false;
+        if (range === "7d" && day < weekAgo) return false;
+        if (airportOnly && f.origin !== highlightAirport && f.destination !== highlightAirport) return false;
+        if (q) {
+          const hay = `${f.callsign} ${f.plane} ${f.origin} ${f.destination}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function render() {
+      const rows = getFiltered();
+      document.getElementById("kpiTotal").textContent = rows.length;
+      document.getElementById("kpiModels").textContent = new Set(rows.map(r => r.plane).filter(Boolean)).size;
+
+      if (highlightAirport) {
+        document.getElementById("kpiHighlightLabel").textContent = `${highlightAirport} Traffic Share`;
+        const hits = rows.filter(r => r.origin === highlightAirport || r.destination === highlightAirport).length;
+        document.getElementById("kpiHighlight").textContent = rows.length ? `${Math.round((hits / rows.length) * 100)}%` : "0%";
+      } else {
+        document.getElementById("kpiHighlightLabel").textContent = "Unique Routes";
+        document.getElementById("kpiHighlight").textContent = new Set(rows.map(r => `${r.origin}-${r.destination}`)).size;
+      }
+
+      const avgAlt = rows.length ? Math.round(rows.reduce((s, r) => s + r.altitude, 0) / rows.length) : 0;
+      document.getElementById("kpiAlt").textContent = `${avgAlt.toLocaleString()} ft`;
+
+      const hours = Array.from({ length: 18 }, (_, i) => i + 6);
+      const counts = Object.fromEntries(hours.map(h => [h, 0]));
+      rows.forEach(r => {
+        const h = parseInt(r.timestamp.slice(11, 13), 10);
+        if (h in counts) counts[h]++;
+      });
+      const maxC = Math.max(1, ...Object.values(counts));
+      document.getElementById("hourlyChart").innerHTML = hours.map(h => {
+        const c = counts[h];
+        const pct = c > 0 ? Math.max(8, Math.round((c / maxC) * 100)) : 4;
+        return `
+          <div class="bar-col">
+            <div class="bar-wrap"><div class="bar ${c > 0 ? "" : "empty"}" style="height:${pct}%" title="${String(h).padStart(2, "0")}:00 — ${c} flight(s)"></div></div>
+            <span class="bar-lbl">${String(h).padStart(2, "0")}</span>
+          </div>`;
+      }).join("");
+
+      const routeMap = {};
+      rows.forEach(r => {
+        const key = `${r.origin || "?"} → ${r.destination || "?"}`;
+        routeMap[key] = (routeMap[key] || 0) + 1;
+      });
+      const top = Object.entries(routeMap).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      document.getElementById("topRoutes").innerHTML = top.length
+        ? top.map(([route, count]) => `<div class="route-row"><span class="mono">${escapeHtml(route)}</span><span class="pill">${count}</span></div>`).join("")
+        : `<div class="muted">No flights recorded yet</div>`;
+
+      document.getElementById("flightRows").innerHTML = rows.length
+        ? rows.map(r => {
+            const vsClass = r.vertical_speed > 100 ? "up" : r.vertical_speed < -100 ? "down" : "muted";
+            const vsArrow = r.vertical_speed > 100 ? "↑" : r.vertical_speed < -100 ? "↓" : "→";
+            const fmtAirport = (c) => {
+              const safe = escapeHtml(c || "?");
+              return highlightAirport && c === highlightAirport ? `<span class="hi">${safe}</span>` : safe;
+            };
+            return `
+              <tr>
+                <td class="mono muted">${escapeHtml(r.timestamp)}</td>
+                <td class="mono"><strong>${escapeHtml(r.callsign)}</strong></td>
+                <td>${escapeHtml(r.plane || "Unknown")}</td>
+                <td class="mono">${fmtAirport(r.origin)} → ${fmtAirport(r.destination)}</td>
+                <td class="mono right">${r.altitude.toLocaleString()} ft</td>
+                <td class="mono right ${vsClass}">${vsArrow} ${r.vertical_speed} fpm</td>
+              </tr>`;
+          }).join("")
+        : `<tr><td colspan="6" class="muted" style="text-align:center;padding:24px;">No flights logged yet</td></tr>`;
+
+      document.getElementById("rowCount").textContent = `Showing ${rows.length} flight${rows.length === 1 ? "" : "s"}`;
+    }
+
+    async function fetchFlights() {
+      try {
+        const res = await fetch("/api/flights", { cache: "no-store" });
+        const data = await res.json();
+        allFlights = data.flights || [];
+        highlightAirport = data.highlight_airport || "";
+        if (highlightAirport) {
+          document.getElementById("airportToggleWrap").style.display = "inline-flex";
+          document.getElementById("airportOnlyLabel").textContent = `${highlightAirport} only`;
+        }
+        document.getElementById("lastUpdated").textContent = `Updated ${new Date().toLocaleTimeString()}`;
+        render();
+      } catch (err) {
+        document.getElementById("lastUpdated").textContent = "Connection error";
+      }
+    }
+
+    [rangeEl, searchEl, airportOnlyEl].forEach(el => el.addEventListener("input", render));
+    document.getElementById("refreshBtn").addEventListener("click", fetchFlights);
+    fetchFlights();
+    setInterval(fetchFlights, 30000);
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import sys
 
 from setup import frames
 from utilities.animator import Animator
+from utilities.flight_logger import FlightLogger
 
 try:
     from config import TAR1090_URL
@@ -89,6 +90,7 @@ class Display(
         self._data_index = 0
         self._data = []
 
+        self.flight_logger = FlightLogger()
         self.overhead = Overhead()
         self.overhead.grab_data()
 
@@ -114,6 +116,11 @@ class Display(
             there_is_data = len(self._data) > 0 or not self.overhead.data_is_empty
 
             new_data = self.overhead.data
+
+            try:
+                self.flight_logger.log_flights(new_data)
+            except OSError as e:
+                print(f"flight log write failed: {e}")
 
             data_is_different = not callsigns_match(self._data, new_data)
 
